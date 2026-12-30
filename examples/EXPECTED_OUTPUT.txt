@@ -1,0 +1,128 @@
+== 1. init repo + Ed25519 key (key kept outside repo) ==
+repo files: HONESTY_POLICY.md
+KEY_POLICY.md
+deals
+docs
+history
+infra_version.json
+keys
+ledger
+llms.txt
+private_terms
+proofs
+site
+== 2. record a signed deal (public, checkable proof) ==
+{
+  "ok": true,
+  "deal_id": "deal-example-1",
+  "state": "kept",
+  "said_by": "operator",
+  "ledger": "ledger/honored_deals.jsonl",
+  "history_path": "history/deals/2026-12-30_deal-example-1.md",
+  "deal_page": "deals/deal-example-1.md",
+  "ipfs_cid": "bafkreibxzgsl3g56n3llabuxvev55ps3izj6b76xvqi3vsnk5nuzjlceli",
+  "ipfs_note": "IPFS address computed (not yet read back)",
+  "checkable_trace_path": "proofs/checkable/deal-example-1.md",
+  "anchors_ok": null,
+  "proofs_written": [
+    "ipfs"
+  ],
+  "proofs_note": "A public deal gets a local IPFS address by default (computed, not yet read back) unless --no-ipfs; timestamps and other extra proofs are off by default: use save-proof to add them (also later)."
+}
+== 3. verify ledger + signatures + append-only history ==
+{
+  "ok": true,
+  "repo_root": "/tmp/.../my-deals",
+  "expected_policy_sha256": "fb9114cf73c7237dad13b38834c82efe53575060daef626fc9b0434417ff3eaf",
+  "checks": {
+    "policy": {
+      "ok": true,
+      "version": "0.0.1",
+      "sha256": "fb9114cf73c7237dad13b38834c82efe53575060daef626fc9b0434417ff3eaf",
+      "sidecar": "docs/HONESTY_POLICY_v0.0.1.sha256",
+      "changelog_entries": 1,
+      "changelog_last": {
+        "new_policy_version": "0.0.1",
+        "new_policy_sha256": "fb9114cf73c7237dad13b38834c82efe53575060daef626fc9b0434417ff3eaf"
+      }
+    },
+    "ledgers": {
+      "ok": true,
+      "counts": {
+        "ledger/honored_deals.jsonl": 1,
+        "ledger/disputes_and_cancellations.jsonl": 0,
+        "ledger/commitments.jsonl": 0,
+        "ledger/ai_records.jsonl": 0,
+        "ledger/live_answers.jsonl": 0,
+        "ledger/comments.jsonl": 0,
+        "ledger/deal_updates.jsonl": 0
+      }
+    },
+    "turn_chains": {
+      "ok": true,
+      "records": 0
+    },
+    "free_anchors": {
+      "ok": true,
+      "verified": []
+    },
+    "anchor_coverage": {
+      "ok": true,
+      "signed_records": 1,
+      "anchored": 0,
+      "no_outside_timestamp": [
+        "deal-example-1"
+      ],
+      "note": "no outside timestamp",
+      "warning_count": 0,
+      "errors": [],
+      "warnings": []
+    },
+    "timestamps": {
+      "ok": true,
+      "with_outside_timestamp": 0,
+      "no_outside_timestamp": [
+        "deal-example-1"
+      ],
+      "note": "no outside timestamp"
+    },
+    "deal_updates": {
+      "ok": true,
+      "rows": 0,
+      "deals": 0,
+      "errors": []
+    },
+    "deal_proofs": {
+      "ok": true,
+      "manifests": 0,
+      "errors": []
+    },
+    "checkable_proofs": {
+      "ok": true,
+      "verified": [
+        "deal-example-1.md:ok (640 SHA-256 rounds + 512 P-256 curve steps verified)"
+      ],
+      "errors": []
+    },
+    "poems": {
+      "ok": true,
+      "poems": 0,
+      "showings": 0,
+      "shown_poems": 0,
+      "missing_showings": [],
+      "warnings": []
+    },
+    "git_append_only": {
+      "ok": true,
+      "checked": true,
+      "errors": [],
+      "scope": "whole history"
+    }
+  },
+  "errors": [],
+  "warnings": []
+}
+== 4. MCP server stdio: initialize + get_infra_version ==
+1 serverInfo=credible-deals-infra-mcp
+2 get_infra_version isError=False
+== example done: ok ==

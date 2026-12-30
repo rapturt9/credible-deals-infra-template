@@ -1,0 +1,100 @@
+name: Website and copies
+
+# Each push: check all records, build the website, send it to every place that is set up, and read each copy back.
+# The owner switches publishing on with the repository variable PUBLISH_WEBSITE = 1.
+# In a private repository nothing leaves GitHub: the copy goes to an IPFS node inside this job and is restored from there.
+# Empty template: until you run scripts/setup_template.sh and commit keys/deals_ed25519.pub, this workflow skips cleanly.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["copies/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: copies
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: if [ -f requirements.txt ]; then pip install -r requirements.txt; else pip install .; fi
+      - id: check
+        run: |
+          if [ -f keys/deals_ed25519.pub ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Empty template: no signing key yet. Run scripts/setup_template.sh (see TEMPLATE.md) and push again."
+          fi
+      - if: steps.check.outputs.ready == 'true'
+        run: credible-deals verify --repo . --all
+      - if: steps.check.outputs.ready == 'true'
+        run: credible-deals build-website --repo . --out /tmp/site
+      - name: Copy to a private IPFS node, compare all files, rebuild the records from that copy alone
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          docker run -d --name ipfs -p 127.0.0.1:5001:5001 -p 127.0.0.1:8080:8080 ipfs/kubo:v0.43.2 daemon --offline --migrate
+          for i in $(seq 60); do curl -s -X POST http://127.0.0.1:5001/api/v0/id > /dev/null && curl -s -o /dev/null http://127.0.0.1:8080 && break; sleep 1; done
+          IPFS_RPC_URL=http://127.0.0.1:5001 IPFS_GATEWAY=http://127.0.0.1:8080 credible-deals send-copies --site /tmp/site | tee /tmp/local.json
+          credible-deals restore-copy --from "$(python3 -c "import json; print(json.load(open('/tmp/local.json'))['places'][0]['url'])")" --out /tmp/back
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.check.outputs.ready == 'true'
+        with:
+          path: /tmp/site
+
+  website:
+    needs: build
+    if: ${{ needs.build.outputs.ready == 'true' && !github.event.repository.private && vars.PUBLISH_WEBSITE == '1' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
+
+  copies:
+    needs: website
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: if [ -f requirements.txt ]; then pip install -r requirements.txt; else pip install .; fi
+      - run: credible-deals build-website --repo . --out /tmp/site
+      - name: Send and compare
+        env:
+          IPFS_RPC_URL: ${{ secrets.IPFS_RPC_URL }}
+          IPFS_RPC_TOKEN: ${{ secrets.IPFS_RPC_TOKEN }}
+          IPFS_GATEWAY: ${{ vars.IPFS_GATEWAY }}
+          IPFS_RPC_URL_2: ${{ secrets.IPFS_RPC_URL_2 }}
+          IPFS_RPC_TOKEN_2: ${{ secrets.IPFS_RPC_TOKEN_2 }}
+          IPFS_GATEWAY_2: ${{ vars.IPFS_GATEWAY_2 }}
+          SECOND_GIT_URL: ${{ secrets.SECOND_GIT_URL }}
+          IA_KEY: ${{ secrets.IA_KEY }}
+          IA_SECRET: ${{ secrets.IA_SECRET }}
+        run: credible-deals send-copies --site /tmp/site --log
+      - name: Keep the result
+        if: always()
+        run: |
+          git config user.name "copies"
+          git config user.email "copies@users.noreply.github.com"
+          git add copies && git commit -q -m "Result of the copies" && git pull -q --rebase && git push -q || true

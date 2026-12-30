@@ -1,0 +1,12 @@
+{
+  "infra_version": "0.0.1",
+  "policy_version": "0.0.1",
+  "policy_sha256": "fb9114cf73c7237dad13b38834c82efe53575060daef626fc9b0434417ff3eaf",
+  "server_sha256": "8ae8c3903d39077f18a7bbf3edb1f00e283496e534dabfc4307bf82934c8fd12",
+  "honored_ledger_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "disputes_ledger_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "ed25519_pub_hex": "",
+  "recorded_utc": "2026-12-30T06:13:26.329833+00:00",
+  "template": true,
+  "note": "Empty template: run scripts/setup_template.sh to generate your own key and regenerate this manifest."
+}
